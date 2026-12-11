@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock In-Out Web | ระบบเช็กสต็อกรับเข้า-เบิกออก</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ==================== 1. หน้าเข้าสู่ระบบ (Login) ==================== -->
+  <main id="login-section" class="login-wrapper">
+    <div class="card login-card">
+      <h1>ระบบจัดการสต็อกสินค้า</h1>
+      <p class="subtitle">Stock In-Out Management System</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">ชื่อผู้ใช้ (Username)</label>
+          <input type="text" id="username" placeholder="เช่น admin" required autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label for="password">รหัสผ่าน (Password)</label>
+          <input type="password" id="password" placeholder="กรอกรหัสผ่าน" required autocomplete="current-password" />
+        </div>
+
+        <p id="login-error" class="error-text hidden"></p>
+
+        <button type="submit" class="btn btn-primary btn-full">เข้าสู่ระบบ</button>
+      </form>
+
+      <div class="demo-hint">
+        <strong>บัญชีทดสอบ:</strong> <code>admin</code> / <code>admin1234</code> หรือ <code>staff01</code> / <code>staff1234</code>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 2. หน้าแดชบอร์ดหลัก (แสดงหลัง Login) ==================== -->
+  <div id="app-section" class="app-container hidden">
+    <header class="topbar">
+      <div>
+        <h2>คลังสินค้าย่อย (Stock In-Out)</h2>
+        <span class="subtitle">ตรวจสอบยอดคงเหลือ รับเข้า และเบิกออก</span>
+      </div>
+      <div class="user-bar">
+        <span id="current-user-badge" class="user-badge"></span>
+        <button id="logout-btn" class="btn btn-outline">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <!-- แถบแจ้งเตือนเมื่อมีสินค้าต่ำกว่าเกณฑ์ (Low Stock Alert) -->
+    <section id="low-stock-banner" class="alert-banner hidden">
+      <div class="alert-title">
+        ⚠️ แจ้งเตือนสต็อกต่ำกว่าเกณฑ์ (<span id="low-stock-count">0</span> รายการ)
+      </div>
+      <p id="low-stock-list" class="alert-items"></p>
+    </section>
+
+    <!-- แถบค้นหา ตัวกรอง และปุ่มเพิ่มข้อมูล -->
+    <section class="card toolbar">
+      <div class="search-box">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="ค้นหาด้วยรหัส SKU หรือชื่อสินค้า..."
+        />
+        <label class="checkbox-label">
+          <input type="checkbox" id="low-stock-filter" />
+          แสดงเฉพาะสินค้าใกล้หมด
+        </label>
+      </div>
+      <div class="toolbar-actions">
+        <button id="open-category-modal-btn" class="btn btn-outline">+ เพิ่มหมวดหมู่</button>
+        <button id="open-product-modal-btn" class="btn btn-primary">+ เพิ่มสินค้าใหม่</button>
+        <button id="refresh-btn" class="btn btn-outline">รีเฟรช</button>
+      </div>
+    </section>
+
+    <!-- ตารางแสดงรายการสินค้า -->
+    <section class="card">
+      <div class="section-header">
+        <h3>รายการสินค้าในคลัง</h3>
+        <span id="product-total" class="muted-text">ทั้งหมด 0 รายการ</span>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัส SKU</th>
+              <th>ชื่อสินค้า</th>
+              <th>หมวดหมู่</th>
+              <th class="text-right">คงเหลือ</th>
+              <th class="text-right">เกณฑ์ขั้นต่ำ</th>
+              <th class="text-center">สถานะ</th>
+              <th class="text-center">จัดการสต็อก / สินค้า</th>
+            </tr>
+          </thead>
+          <tbody id="products-tbody">
+            <tr>
+              <td colspan="7" class="text-center muted-text">กำลังโหลดข้อมูล...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ตารางแสดงประวัติการรับเข้า-เบิกออกล่าสุด -->
+    <section class="card">
+      <div class="section-header">
+        <h3>ประวัติการรับเข้า-เบิกออกล่าสุด</h3>
+        <span class="muted-text">50 รายการล่าสุด</span>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>วัน-เวลา</th>
+              <th class="text-center">ประเภท</th>
+              <th>สินค้า</th>
+              <th class="text-right">จำนวน</th>
+              <th>ผู้ทำรายการ</th>
+              <th>หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody id="movements-tbody">
+            <tr>
+              <td colspan="6" class="text-center muted-text">ยังไม่มีประวัติการทำรายการ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== Modal 1: รับเข้า / เบิกออกสต็อก ==================== -->
+  <div id="movement-modal" class="modal-overlay hidden">
+    <div class="card modal-card">
+      <h3 id="movement-modal-title">รับสินค้าเข้าคลัง</h3>
+      <p id="movement-product-info" class="subtitle"></p>
+
+      <form id="movement-form">
+        <input type="hidden" id="movement-product-id" />
+        <input type="hidden" id="movement-type" />
+
+        <div class="form-group">
+          <label for="movement-qty">จำนวนที่ทำรายการ</label>
+          <input type="number" id="movement-qty" min="1" step="1" value="1" required />
+        </div>
+
+        <div class="form-group">
+          <label for="movement-note">หมายเหตุ (ถ้ามี)</label>
+          <input type="text" id="movement-note" placeholder="เช่น รับของล็อตใหม่ หรือ เบิกใช้งานหน้าร้าน" />
+        </div>
+
+        <p id="movement-error" class="error-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="movement-modal">ยกเลิก</button>
+          <button type="submit" id="movement-submit-btn" class="btn btn-primary">ยืนยันรายการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2: เพิ่ม / แก้ไขข้อมูลสินค้า ==================== -->
+  <div id="product-modal" class="modal-overlay hidden">
+    <div class="card modal-card">
+      <h3 id="product-modal-title">เพิ่มสินค้าใหม่</h3>
+
+      <form id="product-form">
+        <input type="hidden" id="product-id" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="product-sku">รหัส SKU</label>
+            <input type="text" id="product-sku" placeholder="เช่น OFF-003" required />
+          </div>
+          <div class="form-group">
+            <label for="product-unit">หน่วยนับ</label>
+            <input type="text" id="product-unit" placeholder="เช่น ชิ้น, กล่อง, รีม" value="ชิ้น" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="product-name">ชื่อสินค้า</label>
+          <input type="text" id="product-name" placeholder="ระบุชื่อสินค้า" required />
+        </div>
+
+        <div class="form-group">
+          <label for="product-category">หมวดหมู่</label>
+          <select id="product-category">
+            <option value="">-- ไม่ระบุหมวดหมู่ --</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div id="initial-qty-group" class="form-group">
+            <label for="product-qty">ยอดตั้งต้น</label>
+            <input type="number" id="product-qty" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="product-min-stock">เกณฑ์แจ้งเตือนขั้นต่ำ</label>
+            <input type="number" id="product-min-stock" min="0" step="1" value="5" required />
+          </div>
+        </div>
+
+        <p id="product-error" class="error-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="product-modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3: เพิ่มหมวดหมู่สินค้า ==================== -->
+  <div id="category-modal" class="modal-overlay hidden">
+    <div class="card modal-card">
+      <h3>เพิ่มหมวดหมู่สินค้าใหม่</h3>
+
+      <form id="category-form">
+        <div class="form-group">
+          <label for="category-name">ชื่อหมวดหมู่</label>
+          <input type="text" id="category-name" placeholder="เช่น อุปกรณ์ทำความสะอาด" required />
+        </div>
+
+        <div class="form-group">
+          <label for="category-desc">คำอธิบาย (ถ้ามี)</label>
+          <input type="text" id="category-desc" placeholder="รายละเอียดสั้นๆ ของหมวดหมู่" />
+        </div>
+
+        <p id="category-error" class="error-text hidden"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="category-modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกหมวดหมู่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
